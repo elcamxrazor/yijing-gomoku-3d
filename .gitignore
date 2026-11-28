@@ -21,9 +21,17 @@ backend/data/
 engines/*
 !engines/README.md
 
-# radio library: the user's own music, never committed
+# 网络电台曲库：默认跟随仓库分发，便于在另一台电脑一键复现完整体验。
+# 只放行音频扩展名；其它临时文件（缓存、封面缩略图等）仍不入库。
 radio/*
 !radio/README.md
+!radio/*.mp3
+!radio/*.m4a
+!radio/*.aac
+!radio/*.ogg
+!radio/*.opus
+!radio/*.flac
+!radio/*.wav
 
 # 测试与截图产物（Playwright 实拍、可视化对比图），不属于源码
 frontend/uitest/out/

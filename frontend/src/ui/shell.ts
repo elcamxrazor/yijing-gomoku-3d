@@ -112,7 +112,9 @@ export function renderShell(): string {
     <section class="welcome" id="welcome-screen">
       <div class="welcome-copy">
         <p class="eyebrow">A QUIET GAME OF GOMOKU</p>
-        <h2>方寸之间，<br><em>自有天地。</em></h2>
+        <!-- 首页标题是一言。SSR 出来的是兜底那句（与服务端/断网时完全一致），
+             main.ts 拿到接口结果后只换文字、不换结构，避免首屏闪一下空标题。 -->
+        <h2 id="welcome-saying">方寸之间，<br><em>自有天地。</em></h2>
         <p class="welcome-description">在木纹与光影间，专注于每一次落子。<br>无需注册，游客也能即刻开始。</p>
         <div class="welcome-note"><span></span> 原创三维棋境 · 15 × 15 · 黑棋先行</div>
       </div>

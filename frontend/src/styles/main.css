@@ -356,6 +356,9 @@ html[data-scene="studio"] .narration-line { background: rgba(16, 17, 20, .76); }
   margin: 14px 0 20px; font-family: "Songti SC", SimSun, serif; font-weight: 400;
   font-size: clamp(38px, 4.1vw, 62px); line-height: 1.3; letter-spacing: .09em; color: #33433a;
 }
+/* 一言多半比原来那句长。字号按八个字调的，长句沿用同一号会把整块文案撑高、
+   把描述和模式卡往下挤；这里只降一档，行高同步收紧，观感不至于散掉。 */
+.welcome-copy h2.is-long { font-size: clamp(26px, 2.9vw, 42px); line-height: 1.42; letter-spacing: .04em; }
 .welcome-copy h2 em { color: #74816f; font-style: normal; }
 .welcome-description { margin: 0; color: #79807a; font-size: 12px; line-height: 2; letter-spacing: .05em; }
 .welcome-note { display: flex; align-items: center; gap: 9px; margin-top: 32px; color: #93978f; font-size: 9px; letter-spacing: .08em; }
@@ -666,6 +669,7 @@ html[data-scene="studio"] .narration-line { background: rgba(16, 17, 20, .76); }
   .narration { top: 60px; }
   .welcome { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 26px; padding: 74px 26px 104px; }
   .welcome-copy h2 { font-size: clamp(32px, 7vw, 44px); margin: 10px 0 14px; }
+  .welcome-copy h2.is-long { font-size: clamp(22px, 5.2vw, 30px); line-height: 1.45; }
   .welcome-copy h2 br { display: none; }
   .welcome-description br { display: none; }
   .welcome-note { display: none; }

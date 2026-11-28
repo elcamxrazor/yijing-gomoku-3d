@@ -42,6 +42,7 @@ import { confirmAction, required, setBusy, toast } from './ui/feedback';
 import { renderShell } from './ui/shell';
 import { readRuleChoice, readSceneChoice } from './ui/scenePicker';
 import { readTimeChoice } from './ui/timePicker';
+import { LONG_SAYING_THRESHOLD, fetchSaying, splitSaying } from './ui/saying';
 import { copyText } from './utils/clipboard';
 
 const LOBBY_POLL_MS = 5_000;
@@ -229,6 +230,41 @@ class YijingApp {
     this.render();
     void this.bootstrap();
     void this.setupRadio();
+    void this.loadSaying();
+  }
+
+  /**
+   * 首页标题：把写死的那句换成一句随机一言。
+   *
+   * 三件事刻意做成「不影响首屏」：
+   * - 不 await：`renderShell()` 已经放好兜底文案，界面先出来，一言到了再换字；
+   * - 失败回退：拉不到就保持兜底那句原样，首页观感和以前一模一样（见 `saying.ts`）；
+   * - 只换文本：结构（`<br>` + `<em>` 强调色）由 {@link splitSaying} 重新给，
+   *   不新增嵌套层级，CSS 一行都不用改。
+   */
+  private async loadSaying(): Promise<void> {
+    const heading = document.getElementById('welcome-saying');
+    if (!heading) return;
+    const text = await fetchSaying();
+    // 失败时 heading 已经是兜底内容，保持不动即可。
+    if (!text) return;
+    // 请求回来时页面可能已经进对局了；元素还在就直接更新，不影响任何状态。
+    const target = document.getElementById('welcome-saying');
+    if (!target) return;
+
+    const { lead, accent } = splitSaying(text);
+    // 用 textContent 而不是拼 innerHTML：一言来自外部网络，不能当 HTML 解析。
+    target.textContent = '';
+    const leadNode = document.createTextNode(lead);
+    target.append(leadNode);
+    if (accent) {
+      const emphasis = document.createElement('em');
+      emphasis.textContent = accent;
+      target.append(document.createElement('br'), emphasis);
+    }
+    // 长句降字号：原来的 clamp 是按「方寸之间，自有天地。」八个字调的，
+    // 十几个字用同一号字会把文案块撑高、挤掉下面的描述与模式卡。
+    target.classList.toggle('is-long', Array.from(text).length > LONG_SAYING_THRESHOLD);
   }
 
   private async bootstrap(): Promise<void> {

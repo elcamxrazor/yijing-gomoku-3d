@@ -25,6 +25,7 @@
 - [WebSocket 协议](#websocket-协议)
 - [测试与构建](#测试与构建)
 - [Docker](#docker)
+- [在另一台电脑上部署](#在另一台电脑上部署)
 - [公网部署](#公网部署)
 - [常见问题](#常见问题)
 - [版权与许可](#版权与许可)
@@ -239,6 +240,10 @@ python -m app.main          # 读取 PORT，默认 25562；启动前会做端口
 
 只要 `frontend/dist/index.html` 存在，后端会自动托管静态文件并支持 SPA 回退。
 此时前后端同源，不需要 CORS，浏览器直接访问 <http://localhost:25562>。
+
+> **拿到一份克隆后**：先按上面的「快速开始」把前后端分别跑起来。若要在第二台电脑上
+> 复刻生产形态（单端口），完整的逐步操作见 [在另一台电脑上部署](#在另一台电脑上部署)。
+> 需要打包给别人时，请以文末的 [发布清单](#发布清单) 为准。
 
 ## 配置
 
@@ -477,7 +482,8 @@ frontend/src/scene/
 就像调频收音机。界面只给「静音」和「音量」两个控制。
 
 - **放歌**：把 mp3 / m4a / aac / ogg / opus / flac / wav 放进仓库根下的 `radio/`，
-  也可以直接指向已有音乐库：`RADIO_DIR=D://Music`。
+  也可以直接指向已有音乐库：`RADIO_DIR=D://Music`。仓库的 `radio/` 里已随附一份演示曲库，
+  克隆下来即可收听；详细的替换与版权说明见 [`radio/README.md`](radio/README.md)。
 - **曲名**优先读 ID3 的 `TIT2` / `TPE1`，读不到才退回文件名。
 - **时长**单独解析：mp3 常量码率按字节数估算，VBR 读 Xing 头；wav 读 `fmt`/`data`；
   flac 读 `STREAMINFO`；ogg/opus 读末页 granule；其它格式按 192kbps 估算。
@@ -639,7 +645,7 @@ npm test
 npm run build
 ```
 
-当前基线：后端 **141 项**、前端 **114 项**单测通过。
+当前基线：后端 **147 项**、前端 **139 项**单测通过（含首页一言的 20 项）。
 `frontend/uitest/` 下另有 Playwright 可视化回归脚本（鸿璐配色、商城、名片、提示环等）。
 
 ## Docker
@@ -654,6 +660,86 @@ docker compose up -d --build
 
 **AI 与 Docker**：引擎跑在浏览器端，镜像无需任何引擎二进制或 Wine——前端打包的
 `public/engine/*` 会随镜像一起提供，容器只承载账号、房间与权威规则。
+
+## 在另一台电脑上部署
+
+这一节面向「拿到这个仓库的克隆，想在自己的 Windows / Linux / macOS 机器上跑起来」的人。
+**所有运行所需的素材都已经在仓库里**（3D 棋境、PBR 贴图、HDRI、扫描模型、Rapfi WASM 引擎、
+演示曲库），克隆后不需要再下载任何外部资源。
+
+### 前置条件
+
+| 依赖 | 版本 | 用途 |
+| --- | --- | --- |
+| Node.js | 20+（推荐 22） | 构建前端；`npm install` 需要 npm |
+| Python | 3.11+（推荐 3.13） | 运行 FastAPI 后端 |
+
+不用装数据库：默认用 SQLite，数据文件会在首次启动时自动创建于 `backend/data/`。
+
+### 步骤
+
+```bash
+# 1) 克隆（换成你自己的仓库地址）
+git clone https://github.com/elcamxrazor/yijing-gomoku-3d.git
+cd yijing-gomoku-3d
+
+# 2) 后端：建虚拟环境并装依赖
+cd backend
+python -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+# Linux / macOS:
+# source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env          # Windows 用 Copy-Item .env.example .env
+cd ..
+
+# 3) 前端：装依赖并构建
+cd frontend
+npm install
+npm run build                 # 产物写入 frontend/dist/
+cd ..
+
+# 4) 启动（单端口 25562，前后端同源）
+cd backend
+python -m app.main
+```
+
+浏览器打开 <http://127.0.0.1:25562> 即可。**后端会自动托管 `frontend/dist`**，
+所以第 3 步的构建不能跳过——没有它，后端只提供 API、首页显示为未构建提示。
+
+### 开发与生产的区别
+
+- **开发**：前端 `npm run dev`（Vite 默认 5173，代理 `/api` 和 `/ws` 到后端 8000），
+  后端单独 `uvicorn app.main:app --port 8000 --reload`。适合改代码。
+- **生产**：按上面的步骤构建后只跑 `python -m app.main`，前后端同源单端口，无需 CORS。
+
+### 换台电脑后要留意的三件事
+
+1. **曲库跟随仓库**：`radio/` 里的 18 首演示曲目会一起克隆过来，电台开箱即用。
+   这些是第三方音乐，仅作本地演示；正式运营请替换成你有权分发的音频，
+   或把音乐放在仓库外、用 `backend/.env` 的 `RADIO_DIR` 指向它。详见
+   [`radio/README.md`](radio/README.md)。
+2. **账号数据不随仓库走**：`.env`、`data/*.db` 都被 `.gitignore` 排除，
+   新电脑上是全新的数据库和账号。需要迁移对局/账号时，自行复制 `backend/data/` 下的 `.db` 文件。
+3. **Git 钩子（可选）**：仓库带 `tools/hooks`，新克隆后跑一次
+   `sh tools/install-hooks.sh`（Windows 用 `git config core.hooksPath tools/hooks`）启用提交/推送门禁。
+
+### 发布清单
+
+把项目交给别人时，**源码 + 部署必需资源都已在仓库里**，不用额外打包：
+
+- ✅ `frontend/public/` — 3D 素材、HDRI、贴图、模型、Rapfi WASM 引擎（约 72MB）
+- ✅ `radio/` — 演示曲库（约 89MB，见上面的版权说明）
+- ✅ `frontend/package-lock.json`、`backend/requirements.txt` — 依赖锁定
+- ✅ `tools/hooks/`、`deploy/` — 门禁与反代配置
+
+**不要**把下列内容提交或打包（`.gitignore` 与 pre-commit 钩子已拦截）：
+
+- ❌ `frontend/node_modules/`、`frontend/dist/` — 由 `npm install` / `npm run build` 在本地重建
+- ❌ `frontend/uitest/out/`、`frontend/shots/` — 测试截图产物
+- ❌ `tools/rapfi/` — 上游引擎源码（约 92MB，含嵌套子模块），运行时不需要
+- ❌ `backend/.env`、`backend/data/*.db`、`.workbuddy/` — 本地配置与数据
 
 ## 公网部署
 
@@ -703,7 +789,7 @@ Caddy / Nginx 需要 80/443 端口签发证书；若无法开放，可用 Cloudf
 
 - [ ] 公网只暴露反向代理端口，不暴露数据库
 - [ ] 生产使用 HTTPS，并设置 `COOKIE_SECURE=true`
-- [ ] 不要把 `.env`、`data/`、`radio/` 提交到 Git
+- [ ] 不要把 `.env`、`data/` 提交到 Git；`radio/` 若含第三方音乐，公开运营前先替换为已授权曲目
 - [ ] 定期备份 `data/gomoku.db`
 - [ ] 多实例部署前改用 PostgreSQL，并把房间 / 会话改为共享存储
 
